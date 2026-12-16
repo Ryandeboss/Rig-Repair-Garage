@@ -1,4 +1,4 @@
-import { demoTrucks } from '../fixtures/demoTrucks';
+import { demoTrucks } from '../fixtures/demoTrucks.ts';
 import type { GarageRepository } from './garageRepository';
 
 export const mockGarageRepository: GarageRepository = {

@@ -242,12 +242,14 @@ Use Node.js 22 (22.12 or newer within major version 22) and npm. From the reposi
 ```sh
 npm install
 npm run dev
+npm run lint
 npm run typecheck
+npm run test:run
 npm run build
 npm run preview
 ```
 
-The starter does not yet include a generated npm lockfile; use `npm install`, not `npm ci`, until a lockfile is generated and committed. `typecheck` and `build` are the initial checks; linting, automated feature tests and GitHub CI are future foundation work.
+The starter does not yet include a generated npm lockfile; use `npm install`, not `npm ci`, until a lockfile is generated and committed. Run all four checks (`lint`, `typecheck`, `test:run`, `build`) before submitting a PR. GitHub Actions runs them on PRs into main and pushes to main. The initial tests cover the mock repository; add focused tests with future features. Until a genuine lockfile is committed, CI generates one and publishes it as a downloadable artifact before running npm ci. Ryan owns committing that lockfile; do not include unrelated lockfile changes in feature PRs.
 
 ### Vercel setup
 

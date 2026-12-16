@@ -4,7 +4,7 @@
 
 My Rig brings a truck's maintenance history, components, mileage, and expert recommendations into one place. The goal is to help owners understand what has been done, what needs attention, and what to discuss with a qualified heavy-duty truck expert.
 
-**Project status:** Planning / initial setup. This repository currently documents the proposed product. The application, installation scripts, and features described below have not been implemented yet. Scope and technical details can evolve as we build.
+**Project status:** Initial frontend starter. A minimal React/TypeScript/Vite application with a fictional truck example is available. The MVP features below are planned, not yet implemented. No backend, authentication or persistent storage is connected.
 
 ## Why we are building this
 
@@ -148,7 +148,7 @@ src/
 docs/                         # Future design and implementation notes
 ```
 
-This is a proposed structure, not a list of files already present.
+The starter implements a small subset of this structure. Add the remaining folders as features require them.
 
 ### Initial data concepts
 
@@ -237,9 +237,23 @@ The scheduled-consultation marketplace remains available as My Rig develops.
 
 ## Getting started
 
-Application scaffolding has not been added yet, so there are no working install or run commands at this stage.
+Use Node.js 22 (22.12 or newer within major version 22) and npm. From the repository root:
 
-The first engineering task is **M1: establish the frontend, shared domain types, mock data interface, and sample truck dashboard**. Add accurate setup instructions when the application exists.
+```sh
+npm install
+npm run dev
+npm run typecheck
+npm run build
+npm run preview
+```
+
+The starter does not yet include a generated npm lockfile; use `npm install`, not `npm ci`, until a lockfile is generated and committed. `typecheck` and `build` are the initial checks; linting, automated feature tests and GitHub CI are future foundation work.
+
+### Vercel setup
+
+Import this repository using the Vite framework preset, root directory `.`, install command `npm install`, build command `npm run build`, output directory `dist`, and Node.js 22.x. No environment variables are required. The main branch is the shared starter. Test the initial deployment before assigning features.
+
+The first screen is deliberately read-only and uses fictional truck information through a small mock repository and hook. G03 (truck selector and overview) and subsequent feature work are still outstanding.
 
 Before implementing a feature, agree on its scope and data contract with Ryan so the dashboard, forms, and maintenance logic fit together.
 

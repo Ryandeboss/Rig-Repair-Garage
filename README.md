@@ -240,7 +240,7 @@ The scheduled-consultation marketplace remains available as My Rig develops.
 Use Node.js 22 (22.12 or newer within major version 22) and npm. From the repository root:
 
 ```sh
-npm install
+npm ci
 npm run dev
 npm run lint
 npm run typecheck
@@ -249,11 +249,11 @@ npm run build
 npm run preview
 ```
 
-The starter does not yet include a generated npm lockfile; use `npm install`, not `npm ci`, until a lockfile is generated and committed. Run all four checks (`lint`, `typecheck`, `test:run`, `build`) before submitting a PR. GitHub Actions runs them on PRs into main and pushes to main. The initial tests cover the mock repository; add focused tests with future features. Until a genuine lockfile is committed, CI generates one and publishes it as a downloadable artifact before running npm ci. Ryan owns committing that lockfile; do not include unrelated lockfile changes in feature PRs.
+The committed package-lock.json pins the resolved dependency tree. Use `npm ci` for clean installs. Run all four checks (`lint`, `typecheck`, `test:run`, `build`) before submitting a PR. GitHub Actions runs them on PRs into main and pushes to main. The initial tests cover the mock repository; add focused tests with future features. CI uses npm ci and fails if the lockfile is missing or inconsistent. Coordinate dependency updates with Ryan; do not include unrelated lockfile changes in feature PRs.
 
 ### Vercel setup
 
-Import this repository using the Vite framework preset, root directory `.`, install command `npm install`, build command `npm run build`, output directory `dist`, and Node.js 22.x. No environment variables are required. The main branch is the shared starter. Test the initial deployment before assigning features.
+Import this repository using the Vite framework preset, root directory `.`, install command `npm ci`, build command `npm run build`, output directory `dist`, and Node.js 22.x. No environment variables are required. The main branch is the shared starter. Test the initial deployment before assigning features.
 
 The first screen is deliberately read-only and uses fictional truck information through a small mock repository and hook. G03 (truck selector and overview) and subsequent feature work are still outstanding.
 

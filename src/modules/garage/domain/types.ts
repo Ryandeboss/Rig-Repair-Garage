@@ -115,6 +115,30 @@ export interface MaintenancePlan {
   readonly source: Source;
 }
 
+export type MaintenancePlanInput = Omit<MaintenancePlan, 'id' | 'truckId'>;
+export type TimingStatus = 'not-due' | 'due-soon' | 'due' | 'unknown';
+export type TimingUnit = 'miles' | 'days' | 'engine-hours';
+
+export interface PlanTiming {
+  readonly plan: MaintenancePlan;
+  readonly baseline: ServiceBaseline | null;
+  readonly status: TimingStatus;
+  readonly unit: TimingUnit;
+  readonly nextTarget: number | string | null;
+  readonly currentValue: number | string | null;
+  readonly currentRecordedOn: string | null;
+  readonly elapsed: number | null;
+  readonly remaining: number | null;
+  readonly reason: string;
+}
+
+export interface ComponentTiming {
+  readonly component: Component;
+  readonly status: TimingStatus;
+  readonly rules: readonly PlanTiming[];
+  readonly hasUnknownRules: boolean;
+}
+
 export interface Recommendation {
   readonly id: string;
   readonly truckId: string;

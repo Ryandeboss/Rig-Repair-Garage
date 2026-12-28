@@ -12,7 +12,7 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "lint": "eslint src tests vite.config.ts",
-    "test:run": "node --experimental-strip-types --test tests/mockGarageRepository.test.ts"
+    "test:run": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

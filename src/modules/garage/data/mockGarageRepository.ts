@@ -3,7 +3,8 @@ import { demoComponents, demoPlans, demoReadings, demoRecommendations, demoVisit
 import { requiredText, validateDate, validateDemoSource, validateTruck } from '../domain/validation.ts';
 import { activeReadings, latestReading, localToday, projectMileage, sortReadings, validateMileageInput, validateReadingSequence } from '../domain/mileage.ts';
 import { activeVisits, latestServiceBaseline, sortVisits, validateVisit } from '../domain/maintenance.ts';
-import type { Component, MileageReading, MileageSaveResult, Recommendation, ServiceVisit, ServiceVisitInput, Truck } from '../domain/types';
+import { aggregateTiming, evaluatePlan, timingUnit, validatePlan } from '../domain/timing.ts';
+import type { Component, MaintenancePlan, MaintenancePlanInput, MileageReading, MileageSaveResult, Recommendation, ServiceVisit, ServiceVisitInput, Truck } from '../domain/types';
 import type { GarageRepository } from './garageRepository';
 
 // Factory gives each test independent state. The browser singleton survives
@@ -12,6 +13,7 @@ export function createMockGarageRepository(today: () => string = localToday): Ga
   const trucks: Truck[] = structuredClone([...demoTrucks]);
   const readings: MileageReading[] = structuredClone([...demoReadings]);
   const components: Component[] = structuredClone([...demoComponents]);
+  const plans: MaintenancePlan[] = structuredClone([...demoPlans]);
   const visits: ServiceVisit[] = structuredClone([...demoVisits]);
   const visitRequests = new Map<string, { fingerprint: string; visit: ServiceVisit }>();
   const recommendations: Recommendation[] = structuredClone([...demoRecommendations]);
@@ -20,6 +22,7 @@ export function createMockGarageRepository(today: () => string = localToday): Ga
   let nextReading = 1;
   let nextComponent = 1;
   let nextVisit = 1;
+  let nextPlan = 1;
 
   function findTruck(id: string): Truck {
     const truck = trucks.find((candidate) => candidate.id === id);
@@ -86,6 +89,29 @@ export function createMockGarageRepository(today: () => string = localToday): Ga
     return structuredClone(visit);
   }
 
+  function findPlan(id: string, planId: string): MaintenancePlan {
+    findTruck(id);
+    const plan = plans.find(p => p.id === planId && p.truckId === id);
+    if (!plan) throw new Error('Maintenance plan not found on this truck');
+    return plan;
+  }
+
+  function checkedPlan(id: string, input: MaintenancePlanInput, exceptId?: string): MaintenancePlanInput {
+    requireComponent(id, input.componentId);
+    const validated = validatePlan(input);
+    if (plans.some(p => p.truckId === id && p.id !== exceptId &&
+        p.componentId === validated.componentId && p.action === validated.action &&
+        timingUnit(p.target) === timingUnit(validated.target))) {
+      throw new Error('A plan already exists for this component, action and unit');
+    }
+    return validated;
+  }
+
+  function planTiming(plan: MaintenancePlan) {
+    const baseline = latestServiceBaseline(truckVisits(plan.truckId), plan.truckId, plan.componentId, plan.action);
+    return evaluatePlan(plan, projectedTruck(plan.truckId), baseline, today());
+  }
+
   return {
     async listTrucks() { return structuredClone(trucks.map(t => projectedTruck(t.id))); },
     async getTruck(id) { return structuredClone(projectedTruck(id)); },
@@ -148,7 +174,29 @@ export function createMockGarageRepository(today: () => string = localToday): Ga
       requireComponent(id, componentId);
       return structuredClone(latestServiceBaseline(truckVisits(id), id, componentId, action));
     },
-    async listPlans(id) { return forTruck(id, demoPlans); },
+    async listPlans(id) { return forTruck(id, plans); },
+    async createPlan(id, input) {
+      const validated = checkedPlan(id, input);
+      const plan: MaintenancePlan = { ...validated, id: 'mock-plan-' + nextPlan++, truckId: id };
+      plans.push(plan);
+      return structuredClone(plan);
+    },
+    async updatePlan(id, planId, input) {
+      const prior = findPlan(id, planId);
+      const validated = checkedPlan(id, input, prior.id);
+      const plan: MaintenancePlan = { ...validated, id: prior.id, truckId: id };
+      plans[plans.indexOf(prior)] = plan;
+      return structuredClone(plan);
+    },
+    async getPlanTiming(id, planId) { return structuredClone(planTiming(findPlan(id, planId))); },
+    async listComponentTimings(id) {
+      findTruck(id);
+      return structuredClone(components.filter(c => c.truckId === id).map(component => {
+        const rules = plans.filter(p => p.truckId === id && p.componentId === component.id).map(planTiming);
+        return { component, rules, status: aggregateTiming(rules.map(r => r.status)),
+          hasUnknownRules: rules.length === 0 || rules.some(r => r.status === 'unknown') };
+      }));
+    },
     async listRecommendations(id) { return forTruck(id, recommendations); },
     async createRecommendation(id, input) {
       findTruck(id);

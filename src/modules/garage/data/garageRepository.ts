@@ -1,7 +1,7 @@
-import type { Component, ComponentInput, MaintenancePlan, MileageCorrectionInput, MileageInput, MileageReading, MileageSaveResult, Recommendation, RecommendationInput, ServiceBaseline, ServiceVisit, ServiceVisitInput, ServiceVisitCorrectionInput, Truck, TruckInput } from '../domain/types';
+import type { Component, ComponentInput, ComponentTiming, MaintenancePlan, MaintenancePlanInput, MileageCorrectionInput, MileageInput, MileageReading, MileageSaveResult, PlanTiming, Recommendation, RecommendationInput, ServiceBaseline, ServiceVisit, ServiceVisitInput, ServiceVisitCorrectionInput, Truck, TruckInput } from '../domain/types';
 
 // Mock and future API implementations share this asynchronous boundary.
-// G05/G07 implement reading and visit writes; G10 owns plan rules.
+// G05/G07/G10 implement mock reading, visit and plan rules.
 export interface GarageRepository {
   listTrucks(): Promise<readonly Truck[]>;
   getTruck(truckId: string): Promise<Truck>;
@@ -20,6 +20,10 @@ export interface GarageRepository {
   correctVisit(truckId: string, visitId: string, input: ServiceVisitCorrectionInput, requestId: string): Promise<ServiceVisit>;
   getServiceBaseline(truckId: string, componentId: string, action: string): Promise<ServiceBaseline | null>;
   listPlans(truckId: string): Promise<readonly MaintenancePlan[]>;
+  createPlan(truckId: string, input: MaintenancePlanInput): Promise<MaintenancePlan>;
+  updatePlan(truckId: string, planId: string, input: MaintenancePlanInput): Promise<MaintenancePlan>;
+  getPlanTiming(truckId: string, planId: string): Promise<PlanTiming>;
+  listComponentTimings(truckId: string): Promise<readonly ComponentTiming[]>;
   listRecommendations(truckId: string): Promise<readonly Recommendation[]>;
   createRecommendation(truckId: string, input: RecommendationInput): Promise<Recommendation>;
 }

@@ -45,6 +45,8 @@ export interface Component {
   readonly category: string;
 }
 
+export type ComponentInput = Pick<Component, 'name' | 'category'>;
+
 export interface ServiceItem {
   readonly id: string;
   readonly componentId: string;
@@ -66,6 +68,27 @@ export interface ServiceVisit {
   readonly items: readonly ServiceItem[];
   readonly correctsVisitId?: string;
   readonly correctionReason?: string;
+}
+
+export type ServiceItemInput = Omit<ServiceItem, 'id'>;
+
+export interface ServiceVisitInput extends Omit<ServiceVisit, 'id' | 'truckId' | 'items' | 'correctsVisitId' | 'correctionReason'> {
+  readonly items: readonly ServiceItemInput[];
+}
+
+export interface ServiceVisitCorrectionInput extends ServiceVisitInput {
+  readonly correctionReason: string;
+}
+
+export interface ServiceBaseline {
+  readonly visitId: string;
+  readonly itemId: string;
+  readonly truckId: string;
+  readonly componentId: string;
+  readonly action: string;
+  readonly servicedOn: string;
+  readonly mileage: number | null;
+  readonly engineHours: number | null;
 }
 
 export interface Source {

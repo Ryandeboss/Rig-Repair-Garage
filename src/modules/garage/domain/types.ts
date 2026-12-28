@@ -7,6 +7,8 @@ export interface Truck {
   readonly model: string;
   readonly engine: string | null;
   readonly mileage: number | null;
+  readonly mileageRecordedOn?: string | null;
+  readonly engineHours?: number | null;
   readonly nickname?: string | null;
   readonly vin?: string | null;
   readonly transmission?: string | null;
@@ -23,6 +25,17 @@ export interface MileageReading {
   readonly engineHours: number | null;
   readonly correctsReadingId?: string;
   readonly correctionReason?: string;
+}
+
+export type MileageInput = Pick<MileageReading, 'recordedOn' | 'mileage' | 'engineHours'>;
+
+export interface MileageCorrectionInput extends MileageInput {
+  readonly correctionReason: string;
+}
+
+export interface MileageSaveResult {
+  readonly reading: MileageReading;
+  readonly truck: Truck;
 }
 
 export interface Component {

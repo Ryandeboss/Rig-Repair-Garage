@@ -2,7 +2,8 @@ import { demoTrucks } from '../fixtures/demoTrucks.ts';
 import { demoComponents, demoPlans, demoReadings, demoRecommendations, demoVisits } from '../fixtures/demoRecords.ts';
 import { requiredText, validateDate, validateDemoSource, validateTruck } from '../domain/validation.ts';
 import { activeReadings, latestReading, localToday, projectMileage, sortReadings, validateMileageInput, validateReadingSequence } from '../domain/mileage.ts';
-import type { MileageReading, MileageSaveResult, Recommendation, Truck } from '../domain/types';
+import { activeVisits, latestServiceBaseline, sortVisits, validateVisit } from '../domain/maintenance.ts';
+import type { Component, MileageReading, MileageSaveResult, Recommendation, ServiceVisit, ServiceVisitInput, Truck } from '../domain/types';
 import type { GarageRepository } from './garageRepository';
 
 // Factory gives each test independent state. The browser singleton survives
@@ -10,10 +11,15 @@ import type { GarageRepository } from './garageRepository';
 export function createMockGarageRepository(today: () => string = localToday): GarageRepository {
   const trucks: Truck[] = structuredClone([...demoTrucks]);
   const readings: MileageReading[] = structuredClone([...demoReadings]);
+  const components: Component[] = structuredClone([...demoComponents]);
+  const visits: ServiceVisit[] = structuredClone([...demoVisits]);
+  const visitRequests = new Map<string, { fingerprint: string; visit: ServiceVisit }>();
   const recommendations: Recommendation[] = structuredClone([...demoRecommendations]);
   let nextTruck = 1;
   let nextRecommendation = 1;
   let nextReading = 1;
+  let nextComponent = 1;
+  let nextVisit = 1;
 
   function findTruck(id: string): Truck {
     const truck = trucks.find((candidate) => candidate.id === id);
@@ -39,6 +45,45 @@ export function createMockGarageRepository(today: () => string = localToday): Ga
     readings.push(reading);
     nextReading++;
     return structuredClone({ reading, truck: projectedTruck(reading.truckId) });
+  }
+
+  function truckVisits(id: string): ServiceVisit[] {
+    findTruck(id);
+    return visits.filter(v => v.truckId === id);
+  }
+
+  function requireComponent(truckId: string, componentId: string): void {
+    findTruck(truckId);
+    if (!components.some(c => c.id === componentId && c.truckId === truckId)) {
+      throw new Error('Component not found on this truck');
+    }
+  }
+
+  function saveVisit(id: string, input: ServiceVisitInput, requestId: string, correction?: { visitId: string; reason: string }): ServiceVisit {
+    const history = truckVisits(id);
+    const validated = validateVisit(input, id, components, today());
+    const key = JSON.stringify([id, requiredText(requestId, 'Request ID')]);
+    const fingerprint = JSON.stringify({ input: validated, correction });
+    const prior = visitRequests.get(key);
+    if (prior) {
+      if (prior.fingerprint !== fingerprint) throw new Error('Request ID already used for different maintenance data');
+      return structuredClone(prior.visit);
+    }
+    if (correction && !activeVisits(history).some(v => v.id === correction.visitId)) {
+      throw new Error('Active service visit not found on this truck');
+    }
+
+    // All fields and rows have passed validation before any state changes.
+    const visitId = 'mock-visit-' + nextVisit;
+    const visit: ServiceVisit = {
+      ...validated, id: visitId, truckId: id,
+      items: validated.items.map((item, index) => ({ ...item, id: visitId + '-item-' + (index + 1) })),
+      ...(correction ? { correctsVisitId: correction.visitId, correctionReason: correction.reason } : {}),
+    };
+    visits.push(visit);
+    nextVisit++;
+    visitRequests.set(key, { fingerprint, visit });
+    return structuredClone(visit);
   }
 
   return {
@@ -79,13 +124,35 @@ export function createMockGarageRepository(today: () => string = localToday): Ga
         correctsReadingId: readingId, correctionReason: reason,
       });
     },
-    async listComponents(id) { return forTruck(id, demoComponents); },
-    async listVisits(id) { return forTruck(id, demoVisits); },
+    async listComponents(id) { return forTruck(id, components); },
+    async createComponent(id, input) {
+      findTruck(id);
+      const name = requiredText(input.name, 'Component name');
+      const category = requiredText(input.category, 'Component category');
+      const component: Component = { id: 'mock-component-' + nextComponent++, truckId: id, name, category };
+      components.push(component);
+      return structuredClone(component);
+    },
+    async listVisits(id) { return structuredClone(sortVisits(truckVisits(id))); },
+    async listActiveVisits(id) { return structuredClone(activeVisits(truckVisits(id))); },
+    async getVisit(id, visitId) {
+      const visit = truckVisits(id).find(v => v.id === visitId);
+      if (!visit) throw new Error('Service visit not found on this truck');
+      return structuredClone(visit);
+    },
+    async createVisit(id, input, requestId) { return saveVisit(id, input, requestId); },
+    async correctVisit(id, visitId, input, requestId) {
+      return saveVisit(id, input, requestId, { visitId, reason: requiredText(input.correctionReason, 'Correction reason') });
+    },
+    async getServiceBaseline(id, componentId, action) {
+      requireComponent(id, componentId);
+      return structuredClone(latestServiceBaseline(truckVisits(id), id, componentId, action));
+    },
     async listPlans(id) { return forTruck(id, demoPlans); },
     async listRecommendations(id) { return forTruck(id, recommendations); },
     async createRecommendation(id, input) {
       findTruck(id);
-      if (input.componentId !== null && !demoComponents.some((c) => c.id === input.componentId && c.truckId === id)) {
+      if (input.componentId !== null && !components.some((c) => c.id === input.componentId && c.truckId === id)) {
         throw new Error('Component not found on this truck');
       }
       if (!['routine', 'attention', 'high'].includes(input.priority)) throw new Error('Invalid priority');

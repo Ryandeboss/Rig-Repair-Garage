@@ -1,7 +1,7 @@
-import type { Component, MaintenancePlan, MileageCorrectionInput, MileageInput, MileageReading, MileageSaveResult, Recommendation, RecommendationInput, ServiceVisit, Truck, TruckInput } from '../domain/types';
+import type { Component, ComponentInput, MaintenancePlan, MileageCorrectionInput, MileageInput, MileageReading, MileageSaveResult, Recommendation, RecommendationInput, ServiceBaseline, ServiceVisit, ServiceVisitInput, ServiceVisitCorrectionInput, Truck, TruckInput } from '../domain/types';
 
 // Mock and future API implementations share this asynchronous boundary.
-// G05 implements reading writes; G07/G10 own visit and plan write rules.
+// G05/G07 implement reading and visit writes; G10 owns plan rules.
 export interface GarageRepository {
   listTrucks(): Promise<readonly Truck[]>;
   getTruck(truckId: string): Promise<Truck>;
@@ -12,7 +12,13 @@ export interface GarageRepository {
   addReading(truckId: string, input: MileageInput): Promise<MileageSaveResult>;
   correctReading(truckId: string, readingId: string, input: MileageCorrectionInput): Promise<MileageSaveResult>;
   listComponents(truckId: string): Promise<readonly Component[]>;
+  createComponent(truckId: string, input: ComponentInput): Promise<Component>;
   listVisits(truckId: string): Promise<readonly ServiceVisit[]>;
+  listActiveVisits(truckId: string): Promise<readonly ServiceVisit[]>;
+  getVisit(truckId: string, visitId: string): Promise<ServiceVisit>;
+  createVisit(truckId: string, input: ServiceVisitInput, requestId: string): Promise<ServiceVisit>;
+  correctVisit(truckId: string, visitId: string, input: ServiceVisitCorrectionInput, requestId: string): Promise<ServiceVisit>;
+  getServiceBaseline(truckId: string, componentId: string, action: string): Promise<ServiceBaseline | null>;
   listPlans(truckId: string): Promise<readonly MaintenancePlan[]>;
   listRecommendations(truckId: string): Promise<readonly Recommendation[]>;
   createRecommendation(truckId: string, input: RecommendationInput): Promise<Recommendation>;
